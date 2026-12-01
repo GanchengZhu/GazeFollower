@@ -21,7 +21,7 @@
 </p>
 </div>
 
-### 🎉 **GazeFollower2** with more powerful eye tracking is now available at [https://ganchengzhu.github.io/GazeFollower2/](https://ganchengzhu.github.io/GazeFollower2/)
+### 🎉 **GazeFollower2** is now live! Experience next-generation, high-precision eye tracking directly in your browser → [https://ganchengzhu.github.io/GazeFollower2/](https://ganchengzhu.github.io/GazeFollower2/)
 
 ## Introduction
 
