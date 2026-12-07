@@ -16,6 +16,10 @@ jobs:
       matrix:
         os: [ ubuntu-latest, windows-latest ]
         python-version: [ "3.9", "3.10", "3.11", "3.12", "3.13" ]
+        exclude:
+          # Python 3.9 reached EOL (Oct 2025) and is no longer prebuilt for newer ubuntu-latest runners
+          - os: ubuntu-latest
+            python-version: "3.9"
 
     env:
       SDL_VIDEODRIVER: "dummy"
