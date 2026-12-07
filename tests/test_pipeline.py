@@ -7,7 +7,7 @@ from pathlib import Path
 import unittest
 import cv2
 
-from gazefollower.face_alignment import BlazeFaceAlignment, MediaPipeFaceAlignment
+from gazefollower.face_alignment import MediaPipeFaceAlignment
 from gazefollower.gaze_estimator import MGazeNetGazeEstimator
 
 
@@ -23,8 +23,8 @@ class TestPipeline(unittest.TestCase):
         if cls.frame is None:
             raise unittest.SkipTest(f"Failed to read image at {cls.image_path}")
 
-    def test_blazeface_alignment(self):
-        aligner = BlazeFaceAlignment()
+    def test_mediapipe_alignment(self):
+        aligner = MediaPipeFaceAlignment()
         face_info = aligner.detect(0, self.frame)
         self.assertIsNotNone(face_info)
         self.assertTrue(face_info.status)
@@ -32,16 +32,8 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(len(face_info.face_rect), 4)
         aligner.release()
 
-    def test_mediapipe_alignment(self):
+    def test_gaze_estimator_with_mediapipe(self):
         aligner = MediaPipeFaceAlignment()
-        face_info = aligner.detect(0, self.frame)
-        self.assertIsNotNone(face_info)
-        self.assertTrue(face_info.status)
-        self.assertTrue(face_info.can_gaze_estimation)
-        aligner.release()
-
-    def test_gaze_estimator_with_blazeface(self):
-        aligner = BlazeFaceAlignment()
         face_info = aligner.detect(0, self.frame)
         estimator = MGazeNetGazeEstimator()
         gaze_info = estimator.detect(self.frame, face_info)
@@ -49,6 +41,7 @@ class TestPipeline(unittest.TestCase):
         self.assertTrue(gaze_info.status)
         self.assertIsNotNone(gaze_info.raw_gaze_coordinates)
         self.assertEqual(len(gaze_info.raw_gaze_coordinates), 2)
+        aligner.release()
         estimator.release()
 
 

@@ -23,22 +23,21 @@ class SVRCalibration(Calibration):
 
         if model_save_path == "":
             self.workplace_calibration_dir = pathlib.Path.home().joinpath("GazeFollower", "calibration")
-            if not self.workplace_calibration_dir.exists():
-                self.workplace_calibration_dir.mkdir(parents=True, exist_ok=True)
         else:
             self.workplace_calibration_dir = pathlib.Path(model_save_path)
+        if not self.workplace_calibration_dir.exists():
+            self.workplace_calibration_dir.mkdir(parents=True, exist_ok=True)
 
         self.svr_x_path = self.workplace_calibration_dir.joinpath("svr_x.xml")
         self.svr_y_path = self.workplace_calibration_dir.joinpath("svr_y.xml")
 
-        self.svr_x = cv.ml.SVM.create()  # SVM model for the x coordinate
-        self.svr_y = cv.ml.SVM.create()  # SVM model for the y coordinate
-
         if self.svr_y_path.exists() and self.svr_x_path.exists():
-            self.svr_x.load(str(self.svr_x_path))
-            self.svr_y.load(str(self.svr_y_path))
+            self.svr_x = cv.ml.SVM.load(str(self.svr_x_path))
+            self.svr_y = cv.ml.SVM.load(str(self.svr_y_path))
             self.has_calibrated = True
         else:
+            self.svr_x = cv.ml.SVM.create()  # SVM model for the x coordinate
+            self.svr_y = cv.ml.SVM.create()  # SVM model for the y coordinate
             # Set default parameters for the SVM models
             self._set_svm_params(self.svr_x)
             self._set_svm_params(self.svr_y)

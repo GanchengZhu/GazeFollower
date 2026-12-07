@@ -55,6 +55,9 @@ class TestSVRCalibration(unittest.TestCase):
 
         new_calibration = SVRCalibration()
         self.assertTrue(new_calibration.has_calibrated, "Model loading failed")
+        calibrated, result = new_calibration.predict(self.features[0], self.estimated_coordinate)
+        self.assertTrue(calibrated)
+        self.assertEqual(len(result), 2)
 
     def tearDown(self):
         """

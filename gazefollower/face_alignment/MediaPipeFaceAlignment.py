@@ -169,37 +169,11 @@ class MediaPipeFaceAlignment(FaceAlignment):
             else:
                 self.face_mesh = None
 
-        # 3. Fallback to BlazeFaceAlignment if MediaPipe could not be initialized at all
-        self._fallback_blazeface = None
-        if not self.use_tasks_api and self.face_mesh is None:
-            try:
-                from .BlazeFaceAlignment import BlazeFaceAlignment
-                self._fallback_blazeface = BlazeFaceAlignment(
-                    enable_filter=self.enable_filter,
-                    filter_min_cutoff=filter_min_cutoff,
-                    filter_beta=filter_beta
-                )
-            except Exception:
-                self._fallback_blazeface = None
-
         # Define vertex indices for lip and eye regions
         self.lip_vertices_index = [61, 91, 14, 178, 402, 324, 95]
         self.left_vertices_index = [33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7, 33]
         self.right_vertices_index = [362, 388, 384, 385, 386, 387, 388, 466, 263, 249, 380, 373, 374, 380, 381, 382,
                                      362]
-
-    def _get_fallback_blazeface(self):
-        if getattr(self, '_fallback_blazeface', None) is None:
-            try:
-                from .BlazeFaceAlignment import BlazeFaceAlignment
-                self._fallback_blazeface = BlazeFaceAlignment(
-                    enable_filter=self.enable_filter,
-                    filter_min_cutoff=1.0,
-                    filter_beta=0.01
-                )
-            except Exception:
-                self._fallback_blazeface = None
-        return self._fallback_blazeface
 
     def reset_filters(self):
         """
@@ -209,8 +183,6 @@ class MediaPipeFaceAlignment(FaceAlignment):
         self.left_rect_filter.reset()
         self.right_rect_filter.reset()
         self.landmarks_filter.reset()
-        if self._fallback_blazeface is not None:
-            self._fallback_blazeface.reset_filters()
 
     @staticmethod
     def calculate_polygon_area(vertices) -> float:
@@ -249,9 +221,6 @@ class MediaPipeFaceAlignment(FaceAlignment):
         face_info.img_h = image_height
 
         if not self.use_tasks_api and self.face_mesh is None:
-            fallback = self._get_fallback_blazeface()
-            if fallback is not None:
-                return fallback.detect(timestamp, image)
             face_info.status = False
             face_info.can_gaze_estimation = False
             self.reset_filters()
@@ -266,9 +235,6 @@ class MediaPipeFaceAlignment(FaceAlignment):
                 result = None
 
             if not result or not result.face_landmarks or len(result.face_landmarks) == 0:
-                fallback = self._get_fallback_blazeface()
-                if fallback is not None:
-                    return fallback.detect(timestamp, image)
                 face_info.status = False
                 face_info.can_gaze_estimation = False
                 self.reset_filters()
@@ -292,9 +258,6 @@ class MediaPipeFaceAlignment(FaceAlignment):
                 _multi_face_landmarks = None
 
             if not _multi_face_landmarks:
-                fallback = self._get_fallback_blazeface()
-                if fallback is not None:
-                    return fallback.detect(timestamp, image)
                 face_info.status = False
                 face_info.can_gaze_estimation = False
                 self.reset_filters()
@@ -485,5 +448,3 @@ class MediaPipeFaceAlignment(FaceAlignment):
             self.landmarker.close()
         if self.face_mesh is not None and hasattr(self.face_mesh, 'close'):
             self.face_mesh.close()
-        if self._fallback_blazeface is not None and hasattr(self._fallback_blazeface, 'release'):
-            self._fallback_blazeface.release()

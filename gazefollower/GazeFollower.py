@@ -12,7 +12,7 @@ import numpy as np
 import pygame
 
 from .calibration import Calibration, CalibrationController
-from .calibration import MultivariateRidgeCalibration
+from .calibration import SVRCalibration
 from .camera import Camera
 from .camera import WebCamCamera
 from .face_alignment import FaceAlignment
@@ -72,7 +72,7 @@ class GazeFollower:
         face_alignment (FaceAlignment): The face alignment module, default is MediaPipeFaceAlignment.
         gaze_estimator (GazeEstimator): The gaze estimation module, default is GazeEstimator.
         gaze_filter (Filter): The gaze filter for smoothing estimation results, default is HeuristicFilter.
-        calibration (Calibration): The gaze calibration module, default is MultivariateRidgeCalibration.
+        calibration (Calibration): The gaze calibration module, default is SVRCalibration.
         """
         self._create_session("my_session")
 
@@ -91,7 +91,7 @@ class GazeFollower:
             )
         self.gaze_estimator = gaze_estimator if gaze_estimator is not None else MGazeNetGazeEstimator()
         self.gaze_filter = gaze_filter if gaze_filter is not None else HeuristicFilter()
-        self.calibration = calibration if calibration is not None else MultivariateRidgeCalibration()
+        self.calibration = calibration if calibration is not None else SVRCalibration()
         # set the camera to call process_frame method when a new image is captured
 
         self.camera.set_on_image_callback(self.process_frame)

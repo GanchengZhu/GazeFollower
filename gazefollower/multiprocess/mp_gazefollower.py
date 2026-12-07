@@ -16,8 +16,8 @@ import numpy as np
 import pygame
 
 from .mp_worker import mp_worker_entry
-from ..calibration import CalibrationController, MultivariateRidgeCalibration, SVRCalibration
-from ..face_alignment import BlazeFaceAlignment, MediaPipeFaceAlignment
+from ..calibration import CalibrationController, SVRCalibration
+from ..face_alignment import MediaPipeFaceAlignment
 from ..filter import HeuristicFilter, OneEuroFilter
 from ..gaze_estimator import MGazeNetGazeEstimator
 from ..logger import Log
@@ -45,7 +45,7 @@ class MultiprocessGazeFollower:
                  config=None):
         self.config = config if config is not None else DefaultConfig()
         self.screen_size = self.config.screen_size
-        self.calibration = calibration if calibration is not None else MultivariateRidgeCalibration()
+        self.calibration = calibration if calibration is not None else SVRCalibration()
         self.gaze_filter = gaze_filter if gaze_filter is not None else HeuristicFilter()
 
         self._calibration_controller = CalibrationController(
@@ -77,13 +77,13 @@ class MultiprocessGazeFollower:
             'screen_physical_size': self.config.screen_physical_size,
             'camera_position': self.config.camera_position,
             'eye_blink_threshold': self.config.eye_blink_threshold,
-            'alpha': getattr(self.calibration, 'alpha', 0.1),
-            'face_alignment_type': 'blazeface' if isinstance(face_alignment, BlazeFaceAlignment) else 'mediapipe',
+            'face_alignment_type': 'mediapipe',
             'enable_face_filter': getattr(face_alignment, 'enable_filter', getattr(self.config, 'enable_face_filter', True)),
             'filter_min_cutoff': getattr(face_alignment, 'filter_min_cutoff', getattr(self.config, 'filter_min_cutoff', 1.0)),
             'filter_beta': getattr(face_alignment, 'filter_beta', getattr(self.config, 'filter_beta', 0.01)),
             'gaze_estimator_type': 'mgazenet',
-            'calibration_type': 'svr' if isinstance(self.calibration, SVRCalibration) else 'ridge',
+            'calibration_type': 'svr',
+            'model_save_path': str(self.calibration.workplace_calibration_dir) if hasattr(self.calibration, 'workplace_calibration_dir') else '',
             'filter_type': 'one_euro' if isinstance(self.gaze_filter, OneEuroFilter) else 'heuristic',
         }
         self.config_dict = config_dict
@@ -136,10 +136,7 @@ class MultiprocessGazeFollower:
         enable_filter = self.config_dict.get('enable_face_filter', True)
         min_cutoff = self.config_dict.get('filter_min_cutoff', 1.0)
         beta = self.config_dict.get('filter_beta', 0.01)
-        if self.config_dict.get('face_alignment_type') == 'blazeface':
-            local_fa = BlazeFaceAlignment(enable_filter=enable_filter, filter_min_cutoff=min_cutoff, filter_beta=beta)
-        else:
-            local_fa = MediaPipeFaceAlignment(enable_filter=enable_filter, filter_min_cutoff=min_cutoff, filter_beta=beta)
+        local_fa = MediaPipeFaceAlignment(enable_filter=enable_filter, filter_min_cutoff=min_cutoff, filter_beta=beta)
 
         def on_preview_frame(state, timestamp, frame):
             face_info = local_fa.detect(timestamp, frame)
@@ -246,10 +243,17 @@ class MultiprocessGazeFollower:
             self._calibration_controller.cali_model_fitted = True
 
             # Synchronize fitted calibration model to worker process
-            self._cmd_queue.put(('SET_CALIBRATION_MODEL', {
-                'weights': getattr(self.calibration, 'weights', None),
-                'has_calibrated': has_calibrated
-            }))
+            if has_calibrated and isinstance(self.calibration, SVRCalibration):
+                self.calibration.save_model()
+                self._cmd_queue.put(('SET_CALIBRATION_MODEL', {
+                    'svr_x_path': str(self.calibration.svr_x_path),
+                    'svr_y_path': str(self.calibration.svr_y_path),
+                    'has_calibrated': has_calibrated,
+                }))
+            else:
+                self._cmd_queue.put(('SET_CALIBRATION_MODEL', {
+                    'has_calibrated': has_calibrated,
+                }))
 
             user_response = self.calibration_ui.draw_cali_result(
                 self._calibration_controller, self.config.model_fit_instruction

@@ -9,9 +9,9 @@ import cv2
 import numpy as np
 
 from ..camera import WebCamCamera
-from ..face_alignment import MediaPipeFaceAlignment, BlazeFaceAlignment
+from ..face_alignment import MediaPipeFaceAlignment
 from ..gaze_estimator import MGazeNetGazeEstimator
-from ..calibration import MultivariateRidgeCalibration, SVRCalibration
+from ..calibration import SVRCalibration
 from ..filter import HeuristicFilter, OneEuroFilter
 from ..misc import clip_patch, CameraRunningState, FaceInfo, GazeInfo, cm2px
 from ..logger import Log
@@ -21,16 +21,11 @@ def create_component(comp_type, comp_kind, kwargs=None):
     if kwargs is None:
         kwargs = {}
     if comp_kind == 'face_alignment':
-        if comp_type == 'blazeface':
-            return BlazeFaceAlignment(**kwargs)
         return MediaPipeFaceAlignment(**kwargs)
     elif comp_kind == 'gaze_estimator':
         return MGazeNetGazeEstimator(**kwargs)
     elif comp_kind == 'calibration':
-        if comp_type == 'svr':
-            return SVRCalibration(**kwargs)
-        alpha = kwargs.get('alpha', 0.1)
-        return MultivariateRidgeCalibration(alpha=alpha)
+        return SVRCalibration(**kwargs)
     elif comp_kind == 'filter':
         if comp_type == 'one_euro':
             return OneEuroFilter(**kwargs)
@@ -56,8 +51,8 @@ def mp_worker_entry(cmd_queue, preview_queue, cali_feature_queue, gaze_queue, co
     }
     face_alignment = create_component(config_dict.get('face_alignment_type', 'mediapipe'), 'face_alignment', fa_kwargs)
     gaze_estimator = create_component(config_dict.get('gaze_estimator_type', 'mgazenet'), 'gaze_estimator')
-    calibration = create_component(config_dict.get('calibration_type', 'ridge'), 'calibration',
-                                   {'alpha': config_dict.get('alpha', 0.1)})
+    calibration = create_component(config_dict.get('calibration_type', 'svr'), 'calibration',
+                                   {'model_save_path': config_dict.get('model_save_path', '')})
     gaze_filter = create_component(config_dict.get('filter_type', 'heuristic'), 'filter')
 
     screen_size = config_dict.get('screen_size', np.array([1920, 1080]))
@@ -145,8 +140,15 @@ def mp_worker_entry(cmd_queue, preview_queue, cali_feature_queue, gaze_queue, co
             camera.stop_calibrating()
         elif cmd == 'SET_CALIBRATION_MODEL':
             cali_data = msg[1]
-            calibration.weights = cali_data.get('weights')
-            calibration.has_calibrated = cali_data.get('has_calibrated', True)
+            has_cal = cali_data.get('has_calibrated', False)
+            svr_x_path = cali_data.get('svr_x_path')
+            svr_y_path = cali_data.get('svr_y_path')
+            if has_cal and svr_x_path and svr_y_path and os.path.exists(svr_x_path) and os.path.exists(svr_y_path):
+                calibration.svr_x = cv2.ml.SVM.load(svr_x_path)
+                calibration.svr_y = cv2.ml.SVM.load(svr_y_path)
+                calibration.has_calibrated = True
+            else:
+                calibration.has_calibrated = has_cal
         elif cmd == 'START_SAMPLING':
             sample_path = msg[1] if len(msg) > 1 else None
             if sample_path:

@@ -80,7 +80,7 @@ gaze_follower.save_data("demo.csv")
 gaze_follower.release()
 ```
 
-More detailed usage information can be found [here](MORE_INFO.md).
+More detailed usage information can be found in the [GitHub Wiki](https://github.com/GanchengZhu/GazeFollower/wiki) and [MORE_INFO.md](MORE_INFO.md).
 
 ## Note
 

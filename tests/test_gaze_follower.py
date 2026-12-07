@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import numpy as np
 
 from gazefollower import GazeFollower
-from gazefollower.calibration import MultivariateRidgeCalibration, SVRCalibration
+from gazefollower.calibration import SVRCalibration
 from gazefollower.face_alignment import MediaPipeFaceAlignment
 from gazefollower.gaze_estimator import MGazeNetGazeEstimator
 from gazefollower.filter import HeuristicFilter, OneEuroFilter
@@ -45,9 +45,9 @@ class TestGazeFollower(unittest.TestCase):
     def test_default_components(self):
         """
         Verify that default components are properly initialized,
-        especially MultivariateRidgeCalibration as default calibration.
+        especially SVRCalibration as default calibration.
         """
-        self.assertIsInstance(self.gf.calibration, MultivariateRidgeCalibration)
+        self.assertIsInstance(self.gf.calibration, SVRCalibration)
         self.assertIsInstance(self.gf.face_alignment, MediaPipeFaceAlignment)
         self.assertIsInstance(self.gf.gaze_estimator, MGazeNetGazeEstimator)
         self.assertIsInstance(self.gf.gaze_filter, HeuristicFilter)

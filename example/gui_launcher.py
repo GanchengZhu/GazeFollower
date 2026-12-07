@@ -11,9 +11,9 @@ from pygame import KEYDOWN, K_SPACE
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from gazefollower import GazeFollower
-from gazefollower.face_alignment import BlazeFaceAlignment, MediaPipeFaceAlignment
+from gazefollower.face_alignment import MediaPipeFaceAlignment
 from gazefollower.gaze_estimator import MGazeNetGazeEstimator
-from gazefollower.calibration import MultivariateRidgeCalibration, SVRCalibration
+from gazefollower.calibration import SVRCalibration
 from gazefollower.misc import DefaultConfig, CalibrationMode
 
 class LauncherGUI:
@@ -25,9 +25,9 @@ class LauncherGUI:
         
         # Variables
         self.model_path_var = tk.StringVar(value="base.mnn")
-        self.face_align_var = tk.StringVar(value="BlazeFace")
-        self.calib_var = tk.StringVar(value="MultivariateRidge")
-        self.cali_mode_var = tk.StringVar(value="9")
+        self.face_align_var = tk.StringVar(value="MediaPipe")
+        self.calib_var = tk.StringVar(value="SVR")
+        self.cali_mode_var = tk.StringVar(value="13")
         self.cali_click_mode_var = tk.BooleanVar(value=False)
         self.lissajous_latency_var = tk.IntVar(value=4)
         self.backend_var = tk.StringVar(value="PyGame")
@@ -56,16 +56,14 @@ class LauncherGUI:
         face_frame = ttk.LabelFrame(main_frame, text="2. Face Alignment", padding="10")
         face_frame.pack(fill=tk.X, pady=4)
         
-        ttk.Radiobutton(face_frame, text="BlazeFace (Fastest)", variable=self.face_align_var, value="BlazeFace").pack(side=tk.LEFT, padx=10)
-        ttk.Radiobutton(face_frame, text="MediaPipe (High Precision)", variable=self.face_align_var, value="MediaPipe").pack(side=tk.LEFT, padx=10)
+        ttk.Label(face_frame, text="MediaPipe (Default)").pack(side=tk.LEFT, padx=10)
         ttk.Checkbutton(face_frame, text="Enable 1-Euro Filter (reduces landmark & eye jitter)", variable=self.enable_face_filter_var).pack(side=tk.LEFT, padx=15)
         
         # 3. Calibration Algorithm Selection
         calib_frame = ttk.LabelFrame(main_frame, text="3. Calibration Algorithm", padding="10")
         calib_frame.pack(fill=tk.X, pady=4)
 
-        ttk.Radiobutton(calib_frame, text="Multivariate Ridge", variable=self.calib_var, value="MultivariateRidge").pack(side=tk.LEFT, padx=10)
-        ttk.Radiobutton(calib_frame, text="SVR (Support Vector)", variable=self.calib_var, value="SVR").pack(side=tk.LEFT, padx=10)
+        ttk.Label(calib_frame, text="SVR (Support Vector Regression, Default)").pack(side=tk.LEFT, padx=10)
         
         # 4. Calibration Pattern & Mode Selection
         pattern_frame = ttk.LabelFrame(main_frame, text="4. Calibration Pattern", padding="10")
@@ -177,17 +175,11 @@ class LauncherGUI:
         print(f" - Face 1-Euro Filter: {enable_face_filter}")
         
         # Initialize components based on selection
-        if self.face_align_var.get() == "BlazeFace":
-            face_alignment = BlazeFaceAlignment(enable_filter=enable_face_filter)
-        else:
-            face_alignment = MediaPipeFaceAlignment(enable_filter=enable_face_filter)
+        face_alignment = MediaPipeFaceAlignment(enable_filter=enable_face_filter)
             
         gaze_estimator = MGazeNetGazeEstimator(model_path=model_path)
         
-        if self.calib_var.get() == "MultivariateRidge":
-            calibration = MultivariateRidgeCalibration(alpha=0.1)
-        else:
-            calibration = SVRCalibration()
+        calibration = SVRCalibration()
             
         config = DefaultConfig()
         config.use_multiprocessing = use_mp
