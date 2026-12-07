@@ -8,6 +8,7 @@ import time
 import traceback
 
 import cv2
+import numpy as np
 
 from .Camera import Camera  # Adjust import according to your package structure
 from ..logger import Log
@@ -107,7 +108,7 @@ class WebCamCamera(Camera):
         if self._camera_thread is not None:
             self._camera_thread_running = False
             self._camera_thread.join()
-        if not self._cap.isOpened():
+        if self._cap.isOpened():
             self._cap.release()
 
     def set_on_image_callback(self, func, args=(), kwargs=None):

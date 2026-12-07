@@ -55,6 +55,19 @@ cd GazeFollower
 python setup.py install
 ```
 
+### Windows setup
+
+Use Python 3.11 (the version tested by this setup) and run these commands from the repository folder:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\example\gui_launcher.py
+```
+
+In the launcher, keep the default model and PyGame backend, then choose the calibration pattern and start the session. Allow camera access for desktop apps in Windows **Settings > Privacy & security > Camera** if prompted.
+
 ## Quick Start
 
 Here's a basic example of how to use GazeFollower:

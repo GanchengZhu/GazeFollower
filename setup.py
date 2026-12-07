@@ -46,10 +46,10 @@ setup(
     include_package_data=True,
 
     install_requires=[
-        'mediapipe',
+        'mediapipe==0.10.21',
         'MNN',
         'numpy',
-        'opencv-python',
+        'opencv-contrib-python==4.11.0.86',
         'pandas',
         'pygame',
         'screeninfo',

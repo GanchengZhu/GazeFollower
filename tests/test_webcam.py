@@ -56,6 +56,27 @@ class TestWebCamCamera(unittest.TestCase):
         self.assertEqual(ts, 123456789)
         self.assertEqual(frame.shape, (480, 640, 3))
 
+    def test_capture_without_camera_generates_fallback_frame(self):
+        self.mock_cap.isOpened.return_value = False
+        self.camera.set_on_image_callback(self.frame_callback)
+        self.camera._camera_thread_running = True
+
+        def stop_capture(_):
+            self.camera._camera_thread_running = False
+
+        with patch('time.sleep', side_effect=stop_capture):
+            self.camera.capture()
+
+        self.assertEqual(len(self.received_frames), 1)
+        frame = self.received_frames[0][2]
+        self.assertEqual(frame.shape, (480, 640, 3))
+        self.assertFalse(np.any(frame))
+
+    def test_close_releases_open_camera(self):
+        self.camera.close()
+
+        self.mock_cap.release.assert_called_once()
+
     def tearDown(self):
         """
         Clean up after each test case.

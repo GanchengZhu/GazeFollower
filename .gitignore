@@ -1,3 +1,4 @@
+.venv/
 gaze_follower.pptx
 gazefollower/res/model_weights/base_32M.mnn
 gazefollower/res/model_weights/mobilenet_v4.mnn
