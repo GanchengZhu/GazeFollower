@@ -36,7 +36,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libegl1 libgles2 libglx-mesa0 || true
+          sudo apt-get install -y xvfb patchelf libgl1 libgl1-mesa-dri libegl1 libgles2 libglx-mesa0 || true
           sudo apt-get install -y libglib2.0-0t64 || sudo apt-get install -y libglib2.0-0 || true
           sudo apt-get install -y libasound2-dev libasound2t64 || sudo apt-get install -y libasound2-dev libasound2 || true
 
@@ -45,6 +45,11 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install pytest
           pip install -e .
+
+      - name: Clear execstack on MNN shared libraries (Linux glibc 2.41+ compatibility)
+        if: runner.os == 'Linux'
+        run: |
+          python -c "import os, site, subprocess; [subprocess.run(['patchelf', '--clear-execstack', os.path.join(r, f)], check=False) for sp in site.getsitepackages() for r, _, fs in os.walk(sp) for f in fs if ('.so' in f) and ('mnn' in f.lower() or 'mnn' in r.lower())]"
 
       - name: Run pytest (Linux)
         if: runner.os == 'Linux'
