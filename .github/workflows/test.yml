@@ -21,6 +21,7 @@ jobs:
       SDL_VIDEODRIVER: "dummy"
       SDL_AUDIODRIVER: "dummy"
       MEDIAPIPE_DISABLE_GPU: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
 
     steps:
       - name: Checkout code
@@ -35,8 +36,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libglib2.0-0 libegl1 libgles2 libgl1-mesa-glx libgl1-mesa-dri || sudo apt-get install -y libgl1 libglib2.0-0t64 libegl1 libgles2 || true
-          sudo apt-get install -y libasound2-dev libasound2 || true
+          sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libegl1 libgles2 libglx-mesa0 || true
+          sudo apt-get install -y libglib2.0-0t64 || sudo apt-get install -y libglib2.0-0 || true
+          sudo apt-get install -y libasound2-dev libasound2t64 || sudo apt-get install -y libasound2-dev libasound2 || true
 
       - name: Install dependencies
         run: |
@@ -44,6 +46,12 @@ jobs:
           pip install pytest
           pip install -e .
 
-      - name: Run pytest
+      - name: Run pytest (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a python -m pytest -v tests/
+
+      - name: Run pytest (Windows)
+        if: runner.os == 'Windows'
         run: |
           python -m pytest -v tests/
